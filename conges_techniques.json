@@ -1,0 +1,24 @@
+{
+    "users": [
+        {
+            "name": "Bastien",
+            "droits": {
+                "ca": 25,
+                "rtt": 14,
+                "ca2025": 4,
+                "cet2025": 14,
+                "rec": 0
+            },
+            "conges": [],
+            "rec": {
+                "fait": [],
+                "pris": []
+            },
+            "ihts": [],
+            "archives": [],
+            "id": "u_1781262715323",
+            "color": "#3b82f6"
+        }
+    ],
+    "currentUserId": "u_1781262715323"
+}

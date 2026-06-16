@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏖️ Gestion des Congés</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg: #f0f4f8;
+  --surface: #ffffff;
+  --surface2: #f8fafc;
+  --border: #e2e8f0;
+  --accent: #3b82f6;
+  --accent-dark: #1d4ed8;
+  --green: #10b981;
+  --red: #ef4444;
+  --orange: #f59e0b;
+  --purple: #8b5cf6;
+  --teal: #0d9488;
+  --text: #1e293b;
+  --text2: #64748b;
+  --text3: #94a3b8;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.04);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* ── HEADER ── */
+.app-header { background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%); color: white; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 60px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); position: sticky; top: 0; z-index: 100; }
+.app-title { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; display: flex; align-items: center; gap: 8px; }
+.app-header-right { display: flex; align-items: center; gap: 10px; }
+.user-pill { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); border-radius: 20px; padding: 5px 14px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.user-pill:hover { background: rgba(255,255,255,0.3); }
+.btn-header { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: white; border-radius: 7px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: background .2s; }
+.btn-header:hover { background: rgba(255,255,255,0.28); }
+
+/* ── LAYOUT ── */
+.layout { display: flex; min-height: calc(100vh - 60px); }
+
+/* ── SIDEBAR ── */
+.sidebar { width: 220px; background: var(--surface); border-right: 1px solid var(--border); padding: 16px 10px; flex-shrink: 0; }
+.sidebar-section { margin-bottom: 20px; }
+.sidebar-label { font-size: 10px; font-weight: 700; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; padding: 0 8px; margin-bottom: 6px; }
+.nav-item { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--text2); cursor: pointer; transition: all .15s; border: none; background: none; width: 100%; text-align: left; }
+.nav-item:hover { background: #f1f5f9; color: var(--text); }
+.nav-item.active { background: #eff6ff; color: var(--accent); font-weight: 600; }
+.nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+.user-list-item { display: flex; align-items: center; justify-content: space-between; padding: 7px 8px; border-radius: 7px; font-size: 13px; cursor: pointer; transition: background .15s; border: 1px solid transparent; }
+.user-list-item:hover { background: #f1f5f9; }
+.user-list-item.active-user { background: #eff6ff; border-color: #bfdbfe; font-weight: 600; color: var(--accent); }
+.user-avatar { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: white; flex-shrink: 0; }
+.btn-add-user { width: 100%; padding: 8px; border-radius: 8px; border: 1px dashed var(--border); background: none; color: var(--text2); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s; display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 6px; }
+.btn-add-user:hover { border-color: var(--accent); color: var(--accent); background: #eff6ff; }
+.del-user-btn { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 14px; padding: 2px 4px; border-radius: 4px; line-height: 1; }
+.del-user-btn:hover { color: var(--red); background: #fee2e2; }
+
+/* ── MAIN ── */
+.main { flex: 1; padding: 24px; overflow-x: auto; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── CARDS ── */
+.page-title { font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.summary-card { background: var(--surface); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+.summary-card .label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+.summary-card .value { font-size: 28px; font-weight: 700; line-height: 1; }
+.summary-card .sub { font-size: 12px; color: var(--text3); margin-top: 4px; }
+.summary-card .row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-top: 3px; }
+.summary-card .row .r-label { color: var(--text2); }
+.summary-card .row .r-val { font-weight: 600; }
+.c-ca { border-top: 3px solid var(--accent); }
+.c-rtt { border-top: 3px solid var(--green); }
+.c-frac { border-top: 3px solid var(--orange); }
+.c-cet { border-top: 3px solid var(--purple); }
+.c-rec { border-top: 3px solid var(--teal); }
+.c-total { border-top: 3px solid var(--text); }
+
+/* ── TABLE ── */
+.card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 20px; overflow: hidden; }
+.card-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.card-title { font-size: 14px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+.card-body { padding: 18px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { background: var(--surface2); color: var(--text2); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #fafbfc; }
+.badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 12px; }
+.badge-ca { background: #dbeafe; color: #1d4ed8; }
+.badge-rtt { background: #d1fae5; color: #065f46; }
+.badge-frac { background: #fef3c7; color: #92400e; }
+.badge-cet { background: #ede9fe; color: #5b21b6; }
+.badge-rec { background: #ccfbf1; color: #115e59; }
+
+/* ── FORM / INPUTS ── */
+.form-row { display: grid; gap: 12px; margin-bottom: 14px; }
+.form-row.cols-2 { grid-template-columns: 1fr 1fr; }
+.form-row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+.form-row.cols-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 12px; font-weight: 600; color: var(--text2); }
+.field input, .field select, .field textarea { font-family: 'Inter', sans-serif; font-size: 13px; padding: 8px 11px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--text); outline: none; transition: border-color .2s; }
+.field input:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+.field input[type=number] { width: 80px; }
+.field input.wide { width: 100%; }
+.field input.date-field { width: 150px; }
+
+/* ── BUTTONS ── */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all .2s; }
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { background: var(--accent-dark); }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: #e2e8f0; }
+.btn-danger { background: #fee2e2; color: var(--red); border: 1px solid #fecaca; }
+.btn-danger:hover { background: #fecaca; }
+.btn-success { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+.btn-success:hover { background: #a7f3d0; }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn-icon { padding: 6px; border-radius: 6px; background: var(--surface2); border: 1px solid var(--border); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; transition: all .15s; }
+.btn-icon:hover { background: #e2e8f0; }
+.btn-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* ── MODAL ── */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal { background: var(--surface); border-radius: 14px; padding: 28px; width: 420px; max-width: 95vw; box-shadow: 0 20px 60px rgba(0,0,0,0.2); transform: scale(.95); transition: transform .2s; }
+.modal-overlay.open .modal { transform: scale(1); }
+.modal-title { font-size: 17px; font-weight: 700; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+
+/* ── TOAST ── */
+.toast { position: fixed; bottom: 24px; right: 24px; background: var(--text); color: white; padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 500; box-shadow: var(--shadow-md); z-index: 300; opacity: 0; transform: translateY(8px); transition: all .25s; pointer-events: none; display: flex; align-items: center; gap: 8px; }
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.success { background: var(--green); }
+.toast.error { background: var(--red); }
+
+/* ── EMPTY STATE ── */
+.empty { text-align: center; padding: 40px; color: var(--text3); }
+.empty .e-icon { font-size: 40px; margin-bottom: 12px; }
+.empty p { font-size: 14px; }
+
+/* ── FRAC INFO ── */
+.info-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px 14px; font-size: 13px; color: #1d4ed8; margin-bottom: 16px; display: flex; align-items: flex-start; gap: 8px; }
+.warning-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 12px 14px; font-size: 13px; color: #92400e; margin-bottom: 16px; }
+
+/* ── REC TABLE ── */
+.rec-row-input { width: 80px; border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 13px; text-align: center; }
+.rec-row-input:focus { outline: none; border-color: var(--accent); }
+
+/* ── SAVE INDICATOR ── */
+.save-indicator { font-size: 11px; color: var(--text3); display: flex; align-items: center; gap: 4px; }
+.save-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.save-dot.unsaved { background: var(--orange); animation: blink 1s infinite; }
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:.3;} }
+
+/* ── RESPONSIVE ── */
+@media(max-width:640px) {
+  .sidebar { display: none; }
+  .form-row.cols-4 { grid-template-columns: 1fr 1fr; }
+  .form-row.cols-3 { grid-template-columns: 1fr 1fr; }
+}
+.divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+/* ── ARCHIVE / REPORT ── */
+.badge-archive { background: #f1f5f9; color: #475569; }
+.year-tabs { display: flex; gap: 4px; margin-bottom: 20px; flex-wrap: wrap; }
+.year-tab { padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--text2); transition: all .15s; }
+.year-tab.active { background: var(--accent); color: white; border-color: var(--accent); }
+.year-tab.archived { border-color: #94a3b8; color: #94a3b8; }
+.year-tab.archived.active { background: #64748b; color: white; border-color: #64748b; }
+.report-box { background: linear-gradient(135deg,#f0fdf4,#dcfce7); border: 1px solid #86efac; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+.report-box h3 { font-size: 15px; font-weight: 700; color: #166534; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.report-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #bbf7d0; font-size: 14px; }
+.report-row:last-child { border-bottom: none; }
+.report-val { font-weight: 700; font-size: 16px; color: #166534; }
+.archived-banner { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 12px; color: var(--text3); margin-bottom: 16px; display: flex; align-items: center; gap: 6px; }
+
+/* ══════════════════════════════════════════
+   PAGE D'ACCUEIL — SÉLECTION DE SERVICE
+══════════════════════════════════════════ */
+#home-screen {
+  position: fixed; inset: 0; z-index: 500;
+  background: linear-gradient(145deg, #0f172a 0%, #1e3a5f 50%, #1e40af 100%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 24px; overflow-y: auto;
+}
+#home-screen.hidden { display: none; }
+
+.home-logo {
+  font-size: 56px; margin-bottom: 12px; animation: float 3s ease-in-out infinite;
+}
+@keyframes float { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-8px);} }
+
+.home-title {
+  font-size: 28px; font-weight: 800; color: white; margin-bottom: 6px;
+  letter-spacing: -0.5px; text-align: center;
+}
+.home-subtitle {
+  font-size: 14px; color: rgba(255,255,255,0.55); margin-bottom: 40px; text-align: center;
+}
+
+.services-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px; width: 100%; max-width: 860px; margin-bottom: 24px;
+}
+
+.service-card {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 16px; padding: 26px 18px;
+  cursor: pointer; transition: all .2s;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  position: relative; text-align: center;
+}
+.service-card:hover {
+  background: rgba(255,255,255,0.18);
+  border-color: rgba(255,255,255,0.4);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+}
+.service-card .s-icon { font-size: 38px; }
+.service-card .s-name {
+  font-size: 14px; font-weight: 700; color: white; line-height: 1.3;
+}
+.service-card .s-agents {
+  font-size: 11px; color: rgba(255,255,255,0.5);
+}
+.service-card .del-service-btn {
+  position: absolute; top: 8px; right: 8px;
+  background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3);
+  color: #fca5a5; border-radius: 6px; width: 24px; height: 24px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; cursor: pointer; opacity: 0; transition: opacity .2s;
+}
+.service-card:hover .del-service-btn { opacity: 1; }
+.del-service-btn:hover { background: rgba(239,68,68,0.4) !important; }
+
+.btn-new-service {
+  background: rgba(255,255,255,0.06);
+  border: 2px dashed rgba(255,255,255,0.25);
+  border-radius: 16px; padding: 26px 18px;
+  cursor: pointer; transition: all .2s;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  color: rgba(255,255,255,0.5); text-align: center;
+}
+.btn-new-service:hover {
+  border-color: rgba(255,255,255,0.5); color: white;
+  background: rgba(255,255,255,0.1);
+}
+.btn-new-service .s-icon { font-size: 32px; }
+.btn-new-service .s-name { font-size: 13px; font-weight: 600; }
+
+/* Modal home */
+.home-modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 600;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.home-modal-overlay.open { opacity: 1; pointer-events: all; }
+.home-modal {
+  background: #1e293b; border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 18px; padding: 32px; width: 420px; max-width: 95vw;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+  transform: scale(.95); transition: transform .2s;
+}
+.home-modal-overlay.open .home-modal { transform: scale(1); }
+.home-modal-title {
+  font-size: 18px; font-weight: 700; color: white; margin-bottom: 20px;
+  display: flex; align-items: center; gap: 10px;
+}
+.home-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.home-field label { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: .5px; }
+.home-field input, .home-field select {
+  font-family: 'Inter', sans-serif; font-size: 14px;
+  padding: 10px 14px; border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 9px; background: rgba(255,255,255,0.07);
+  color: white; outline: none; transition: border-color .2s;
+}
+.home-field input::placeholder { color: rgba(255,255,255,0.3); }
+.home-field input:focus, .home-field select:focus { border-color: #3b82f6; }
+.home-field select option { background: #1e293b; }
+.home-modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px; }
+.btn-home-primary {
+  background: #3b82f6; color: white; border: none; border-radius: 9px;
+  padding: 10px 20px; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .2s;
+}
+.btn-home-primary:hover { background: #1d4ed8; }
+.btn-home-secondary {
+  background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7);
+  border: 1px solid rgba(255,255,255,0.15); border-radius: 9px;
+  padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .2s;
+}
+.btn-home-secondary:hover { background: rgba(255,255,255,0.15); }
+.pin-hint { font-size: 11px; color: rgba(255,255,255,0.35); margin-top: 4px; }
+
+/* Badge service dans le header de l'app */
+.service-badge {
+  background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 8px; padding: 4px 10px; font-size: 12px; font-weight: 600;
+  color: white; display: flex; align-items: center; gap: 5px; cursor: pointer;
+  transition: background .2s;
+}
+.service-badge:hover { background: rgba(255,255,255,0.25); }
+
+/* Icône picker */
+.icon-grid {
+  display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 4px;
+}
+.icon-opt {
+  width: 36px; height: 36px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.05); cursor: pointer; font-size: 20px;
+  display: flex; align-items: center; justify-content: center; transition: all .15s;
+}
+.icon-opt:hover { background: rgba(255,255,255,0.15); }
+.icon-opt.selected { background: rgba(59,130,246,0.4); border-color: #3b82f6; }
+
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     PAGE D'ACCUEIL — SÉLECTION DE SERVICE
+══════════════════════════════════════════ -->
+<div id="home-screen">
+  <div class="home-logo">🏖️</div>
+  <div class="home-title">Gestion des Congés</div>
+  <div class="home-subtitle">Sélectionnez votre service pour accéder à l'application</div>
+  <div class="services-grid" id="services-grid">
+    <!-- rempli dynamiquement -->
+  </div>
+</div>
+
+<!-- Modal : créer un service -->
+<div class="home-modal-overlay" id="hm-create">
+  <div class="home-modal">
+    <div class="home-modal-title">🏢 Nouveau service</div>
+    <div class="home-field">
+      <label>Nom du service</label>
+      <input type="text" id="hm-service-name" placeholder="Ex : Médiathèque" maxlength="40">
+    </div>
+    <div class="home-field">
+      <label>Icône</label>
+      <div class="icon-grid" id="icon-picker"></div>
+    </div>
+    <div class="home-field">
+      <label>Code PIN (4 chiffres)</label>
+      <input type="text" id="hm-service-pin" placeholder="Ex : 1234" maxlength="4" pattern="\d{4}" inputmode="numeric">
+      <div class="pin-hint">⚠️ Ce code sera demandé pour supprimer le service. Notez-le.</div>
+    </div>
+    <div class="home-modal-actions">
+      <button class="btn-home-secondary" onclick="closeHomeModal('hm-create')">Annuler</button>
+      <button class="btn-home-primary" onclick="createService()">✅ Créer le service</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal : confirmer suppression (saisie PIN) -->
+<div class="home-modal-overlay" id="hm-delete">
+  <div class="home-modal">
+    <div class="home-modal-title">🗑️ Supprimer <span id="hm-del-name"></span></div>
+    <p style="color:rgba(255,255,255,0.5);font-size:13px;margin-bottom:20px;">
+      Cette action supprimera définitivement le service et tous ses agents.<br>
+      Saisissez le code PIN pour confirmer.
+    </p>
+    <div class="home-field">
+      <label>Code PIN</label>
+      <input type="text" id="hm-del-pin" placeholder="••••" maxlength="4" inputmode="numeric">
+    </div>
+    <div class="home-modal-actions">
+      <button class="btn-home-secondary" onclick="closeHomeModal('hm-delete')">Annuler</button>
+      <button class="btn-home-primary" style="background:#ef4444;" onclick="confirmDeleteService()">🗑️ Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+
+<div class="app-header">
+  <div class="app-title">🏖️ Gestion des Congés <span id="app-year-label" style="opacity:.7;font-size:14px"></span></div>
+  <div class="app-header-right">
+    <div class="save-indicator" id="save-indicator">
+      <div class="save-dot" id="save-dot"></div>
+      <span id="save-label">Sauvegardé</span>
+    </div>
+    <div class="service-badge" onclick="returnToHome()" title="Changer de service">
+      <span id="header-service-icon">🏢</span>
+      <span id="header-service-name">—</span>
+      <span style="opacity:.5;font-size:10px;">▼</span>
+    </div>
+    <button class="btn-header" onclick="exportExcel()">📥 Exporter Excel</button>
+    <button class="btn-header" onclick="saveNow()">💾 Sauvegarder</button>
+    <div class="user-pill" onclick="openUserModal()" id="current-user-pill">👤 <span id="current-user-name">—</span></div>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Navigation</div>
+      <button class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard">
+        <span class="icon">📊</span> Tableau de bord
+      </button>
+      <button class="nav-item" onclick="showPage('conges')" id="nav-conges">
+        <span class="icon">🏖️</span> Congés
+      </button>
+      <button class="nav-item" onclick="showPage('rec')" id="nav-rec">
+        <span class="icon">⏱️</span> Récupération
+      </button>
+      <button class="nav-item" onclick="showPage('ihts')" id="nav-ihts">
+        <span class="icon">💶</span> IHTS
+      </button>
+      <button class="nav-item" onclick="showPage('frac')" id="nav-frac">
+        <span class="icon">📐</span> Fractionnement
+      </button>
+      <button class="nav-item" onclick="showPage('report')" id="nav-report">
+        <span class="icon">🔄</span> Clôture annuelle
+      </button>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Utilisateurs</div>
+      <div id="user-list"></div>
+      <button class="btn-add-user" onclick="openAddUserModal()">＋ Ajouter un agent</button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-title">📊 Tableau de bord — <span id="db-username" style="color:var(--accent)">—</span></div>
+      <div class="summary-grid" id="summary-grid"></div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🗓️ Récapitulatif des congés pris</div>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table id="recap-table">
+              <thead><tr><th>Type</th><th>Droits</th><th>Pris</th><th>Reste</th></tr></thead>
+              <tbody id="recap-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONGÉS -->
+    <div class="page" id="page-conges">
+      <div class="page-title">🏖️ Saisie des congés</div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">➕ Ajouter une période</div>
+        </div>
+        <div class="card-body">
+          <div class="form-row cols-4">
+            <div class="field">
+              <label>Type</label>
+              <select id="c-type" onchange="updateCongesHelp()">
+                <option value="CA_hiver">CA — Hiver (nov→avr)</option>
+                <option value="CA_ete">CA — Été (mai→oct)</option>
+                <option value="RTT">RTT</option>
+                <option value="FRAC">Fractionnement</option>
+                <option value="CET">CET</option>
+                <option value="REC">Récupération</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Jours</label>
+              <input type="number" id="c-jours" min="0.5" step="0.5" value="1" class="wide">
+            </div>
+            <div class="field">
+              <label>Date début</label>
+              <input type="date" id="c-debut" class="wide">
+            </div>
+            <div class="field">
+              <label>Date fin</label>
+              <input type="date" id="c-fin" class="wide">
+            </div>
+          </div>
+          <div id="conges-help" class="info-box" style="display:none"></div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="addConge()">➕ Ajouter</button>
+            <button class="btn btn-secondary" onclick="clearCongesForm()">✕ Effacer</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📋 Congés enregistrés</div>
+          <div class="btn-group">
+            <select id="filter-type" onchange="renderCongesTable()" style="font-size:12px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;">
+              <option value="">Tous types</option>
+              <option value="CA_hiver">CA Hiver</option>
+              <option value="CA_ete">CA Été</option>
+              <option value="RTT">RTT</option>
+              <option value="FRAC">FRAC</option>
+              <option value="CET">CET</option>
+              <option value="REC">REC</option>
+            </select>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Type</th><th>Jours</th><th>Période</th><th>Détail dates</th><th>Date pose</th><th></th></tr></thead>
+              <tbody id="conges-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RÉCUPÉRATION -->
+    <div class="page" id="page-rec">
+      <div class="page-title">⏱️ Heures de récupération</div>
+      <div class="summary-grid" style="grid-template-columns:repeat(3,1fr)">
+        <div class="summary-card c-rec">
+          <div class="label">Total fait</div>
+          <div class="value" id="rec-total-fait">0h</div>
+        </div>
+        <div class="summary-card c-rec">
+          <div class="label">Total pris</div>
+          <div class="value" id="rec-total-pris">0h</div>
+        </div>
+        <div class="summary-card c-total">
+          <div class="label">Solde REC</div>
+          <div class="value" id="rec-solde">0h</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">➕ Heures faites</div></div>
+        <div class="card-body">
+          <div class="form-row cols-3">
+            <div class="field"><label>Date</label><input type="date" id="rec-f-date" class="wide"></div>
+            <div class="field"><label>Heures</label><input type="number" id="rec-f-heures" min="0" step="0.5" value="1" class="wide"></div>
+            <div class="field"><label>Motif</label><input type="text" id="rec-f-motif" placeholder="Ex: réunion" class="wide"></div>
+          </div>
+          <button class="btn btn-primary" onclick="addRec('fait')">➕ Ajouter</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">➕ Heures prises</div></div>
+        <div class="card-body">
+          <div class="form-row cols-3">
+            <div class="field"><label>Date</label><input type="date" id="rec-p-date" class="wide"></div>
+            <div class="field"><label>Heures</label><input type="number" id="rec-p-heures" min="0" step="0.5" value="1" class="wide"></div>
+            <div class="field"><label>Motif</label><input type="text" id="rec-p-motif" placeholder="Ex: récupération matin" class="wide"></div>
+          </div>
+          <button class="btn btn-primary" onclick="addRec('pris')">➕ Ajouter</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="card">
+          <div class="card-header"><div class="card-title">⏫ Heures faites</div></div>
+          <div class="card-body">
+            <div class="table-wrap"><table>
+              <thead><tr><th>Date</th><th>Heures</th><th>Motif</th><th></th></tr></thead>
+              <tbody id="rec-fait-tbody"></tbody>
+            </table></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">⏬ Heures prises</div></div>
+          <div class="card-body">
+            <div class="table-wrap"><table>
+              <thead><tr><th>Date</th><th>Heures</th><th>Motif</th><th></th></tr></thead>
+              <tbody id="rec-pris-tbody"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- IHTS -->
+    <div class="page" id="page-ihts">
+      <div class="page-title">💶 IHTS — Heures supplémentaires payées</div>
+      <div class="summary-card c-teal" style="max-width:220px;margin-bottom:20px;border-top:3px solid var(--teal)">
+        <div class="label">Total IHTS</div>
+        <div class="value" id="ihts-total">0h</div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">➕ Ajouter IHTS</div></div>
+        <div class="card-body">
+          <div class="form-row cols-3">
+            <div class="field"><label>Date</label><input type="date" id="ihts-date" class="wide"></div>
+            <div class="field"><label>Heures</label><input type="number" id="ihts-heures" min="0" step="0.5" value="1" class="wide"></div>
+            <div class="field"><label>Motif</label><input type="text" id="ihts-motif" placeholder="Description" class="wide"></div>
+          </div>
+          <button class="btn btn-primary" onclick="addIhts()">➕ Ajouter</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">📋 Heures enregistrées</div></div>
+        <div class="card-body">
+          <div class="table-wrap"><table>
+            <thead><tr><th>Date</th><th>Heures</th><th>Motif</th><th></th></tr></thead>
+            <tbody id="ihts-tbody"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FRACTIONNEMENT -->
+    <div class="page" id="page-frac">
+      <div class="page-title">📐 Calcul du fractionnement</div>
+      <div class="info-box">
+        ℹ️ Le fractionnement est dû si vous prenez des CA hors période estivale (mai→oct). Conformément à la législation au 1er janvier 2023.
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Résultat automatique</div></div>
+        <div class="card-body" id="frac-result"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Droits initiaux (modifiables)</div></div>
+        <div class="card-body">
+          <div class="form-row cols-3">
+            <div class="field"><label>CA 2025 reportés</label><input type="number" id="droits-ca2025" value="4" min="0" step="0.5" onchange="markUnsaved();updateAll()"></div>
+            <div class="field"><label>CET reportés</label><input type="number" id="droits-cet2025" value="14" min="0" step="0.1" onchange="markUnsaved();updateAll()"></div>
+            <div class="field"><label>CA annuels 2026</label><input type="number" id="droits-ca" value="25" min="0" step="0.5" onchange="markUnsaved();updateAll()"></div>
+          </div>
+          <div class="form-row cols-3">
+            <div class="field"><label>RTT 2026</label><input type="number" id="droits-rtt" value="14" min="0" step="0.5" onchange="markUnsaved();updateAll()"></div>
+            <div class="field"><label>REC initial (h)</label><input type="number" id="droits-rec" value="0" min="0" step="0.5" onchange="markUnsaved();updateAll()"></div>
+          </div>
+          <button class="btn btn-primary" onclick="saveNow()">💾 Sauvegarder les droits</button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- CLÔTURE ANNUELLE -->
+    <div class="page" id="page-report">
+      <div class="page-title">🔄 Clôture & Report annuel</div>
+      <div class="info-box">
+        ℹ️ À effectuer au 31 décembre. Le solde CA restant est automatiquement reporté en CET pour l'année suivante. L'année en cours est archivée et reste consultable.
+      </div>
+      <div id="report-preview"></div>
+      <div id="report-history"></div>
+    </div>
+  </div><!-- .main -->
+</div><!-- .layout -->
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-user">
+  <div class="modal">
+    <div class="modal-title">👤 Choisir un agent</div>
+    <div id="modal-user-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-height:300px;overflow-y:auto;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-user')">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-user">
+  <div class="modal">
+    <div class="modal-title">➕ Ajouter un agent</div>
+    <div class="field" style="margin-bottom:12px;">
+      <label>Prénom / Nom</label>
+      <input type="text" id="new-user-name" placeholder="Ex: Marie Dupont" class="wide" style="width:100%">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-user')">Annuler</button>
+      <button class="btn btn-primary" onclick="addUser()">➕ Créer</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-overlay" id="modal-report-confirm">
+  <div class="modal">
+    <div class="modal-title">🔄 Confirmer la clôture <span id="modal-report-year"></span></div>
+    <div id="modal-report-body" style="font-size:14px;line-height:1.8;color:var(--text2);margin-bottom:4px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-report-confirm')">Annuler</button>
+      <button class="btn btn-primary" onclick="confirmReport()">✅ Confirmer le report</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  CONSTANTES & ÉTAT
+// ══════════════════════════════════════════
+const COLORS = ['#3b82f6','#10b981','#f59e0b','#8b5cf6','#ef4444','#0d9488','#f97316','#6366f1','#ec4899','#14b8a6'];
+let currentYear = new Date().getFullYear();
+
+// ── Service actif ──
+let activeService = null; // {id, name, icon, pin, dataFile}
+
+// Structure par défaut pour un utilisateur
+function defaultUser(name) {
+  return {
+    name,
+    droits: { ca: 25, rtt: 14, ca2025: 4, cet2025: 14, rec: 0 },
+    conges: [],
+    rec: { fait: [], pris: [] },
+    ihts: [],
+    archives: []
+  };
+}
+
+let state = { users: [], currentUserId: null };
+let unsaved = false;
+
+// ══════════════════════════════════════════
+//  GESTION DES SERVICES (services.json)
+// ══════════════════════════════════════════
+const SERVICES_FILE = 'services.json';
+const SAVE_URL = 'save.php';
+
+// Services par défaut intégrés si le fichier n'existe pas encore
+const DEFAULT_SERVICES = [
+  { id: 'police', name: 'Police Municipale', icon: '👮', pin: '7073', dataFile: 'conges_data.json' },
+  { id: 'mediatheque', name: 'Médiathèque', icon: '📚', pin: '0000', dataFile: 'conges_mediatheque.json' },
+  { id: 'techniques', name: 'Services Techniques', icon: '🔧', pin: '0000', dataFile: 'conges_techniques.json' },
+  { id: 'mairie', name: 'Mairie', icon: '🏛️', pin: '0000', dataFile: 'conges_mairie.json' }
+];
+
+let servicesList = [];
+
+async function loadServicesList() {
+  try {
+    const r = await fetch(SERVICES_FILE + '?_=' + Date.now());
+    if (!r.ok) throw new Error('no file');
+    const data = await r.json();
+    if (Array.isArray(data)) { servicesList = data; return; }
+  } catch(e) {}
+  // Fichier absent : utiliser les défauts et tenter de le créer
+  servicesList = JSON.parse(JSON.stringify(DEFAULT_SERVICES));
+  await saveServicesList();
+}
+
+async function saveServicesList() {
+  try {
+    await fetch(SAVE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ __services: true, data: servicesList })
+    });
+  } catch(e) { console.warn('Sauvegarde services.json échouée', e); }
+}
+
+// ══════════════════════════════════════════
+//  SAUVEGARDE PAR SERVICE
+// ══════════════════════════════════════════
+
+function localKey() {
+  return 'conges2026_' + (activeService ? activeService.id : 'default');
+}
+
+function saveLocal() {
+  try { localStorage.setItem(localKey(), JSON.stringify(state)); } catch(e) {}
+}
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(localKey());
+    if (raw) { state = JSON.parse(raw); return true; }
+  } catch(e) {}
+  return false;
+}
+
+async function loadShared() {
+  if (!activeService) return false;
+  try {
+    const r = await fetch(activeService.dataFile + '?_=' + Date.now());
+    if (!r.ok) return false;
+    const data = await r.json();
+    if (data && data.users) { state = data; return true; }
+  } catch(e) { console.warn('Lecture fichier partagé échouée :', e); }
+  return false;
+}
+
+async function saveShared() {
+  if (!activeService) return false;
+  try {
+    const r = await fetch(SAVE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ __file: activeService.dataFile, data: state })
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const res = await r.json();
+    if (!res.ok) throw new Error(res.error || 'Erreur serveur');
+    return true;
+  } catch(e) { console.warn('Sauvegarde partagée échouée :', e); return false; }
+}
+
+async function saveNow() {
+  saveLocal();
+  const ok = await saveShared();
+  markSaved();
+  if (ok) {
+    showToast('✅ Données sauvegardées (disque partagé)', 'success');
+  } else {
+    showToast('⚠️ Sauvegarde locale uniquement — vérifiez save.php', 'error');
+  }
+}
+
+function markUnsaved() {
+  unsaved = true;
+  document.getElementById('save-dot').classList.add('unsaved');
+  document.getElementById('save-label').textContent = 'Non sauvegardé';
+}
+function markSaved() {
+  unsaved = false;
+  document.getElementById('save-dot').classList.remove('unsaved');
+  document.getElementById('save-label').textContent = 'Sauvegardé';
+}
+
+// ══════════════════════════════════════════
+//  PAGE D'ACCUEIL — LOGIQUE
+// ══════════════════════════════════════════
+const SERVICE_ICONS = ['🏛️','👮','📚','🔧','🌳','🎨','🏫','🚒','🏥','💼','🎭','⚽','🌿','🚗','💡','🎵'];
+let selectedIcon = '🏢';
+let pendingDeleteId = null;
+
+function showHomeScreen() {
+  document.getElementById('home-screen').classList.remove('hidden');
+  renderServicesGrid();
+}
+
+function hideHomeScreen() {
+  document.getElementById('home-screen').classList.add('hidden');
+}
+
+function renderServicesGrid() {
+  const grid = document.getElementById('services-grid');
+  grid.innerHTML = '';
+  servicesList.forEach(svc => {
+    const card = document.createElement('div');
+    card.className = 'service-card';
+    card.innerHTML = `
+      <button class="del-service-btn" onclick="askDeleteService('${svc.id}',event)" title="Supprimer">✕</button>
+      <div class="s-icon">${svc.icon}</div>
+      <div class="s-name">${svc.name}</div>
+    `;
+    card.addEventListener('click', () => selectService(svc.id));
+    grid.appendChild(card);
+  });
+  // Bouton "Nouveau service"
+  const addBtn = document.createElement('div');
+  addBtn.className = 'btn-new-service';
+  addBtn.innerHTML = `<div class="s-icon">＋</div><div class="s-name">Nouveau service</div>`;
+  addBtn.onclick = openCreateService;
+  grid.appendChild(addBtn);
+}
+
+async function selectService(id) {
+  activeService = servicesList.find(s => s.id === id);
+  if (!activeService) return;
+  // Mettre à jour le badge dans le header
+  document.getElementById('header-service-icon').textContent = activeService.icon;
+  document.getElementById('header-service-name').textContent = activeService.name;
+  // Charger les données du service
+  state = { users: [], currentUserId: null };
+  const gotShared = await loadShared();
+  if (!gotShared) loadLocal();
+  hideHomeScreen();
+  const lbl = document.getElementById('app-year-label');
+  if (lbl) lbl.textContent = currentYear;
+  if (state.users.length === 0) {
+    openModal('modal-add-user');
+  } else {
+    if (!state.currentUserId) state.currentUserId = state.users[0].id;
+  }
+  renderAll();
+  updateCongesHelp();
+}
+
+function returnToHome() {
+  if (unsaved) {
+    if (!confirm('Des modifications non sauvegardées seront perdues. Continuer ?')) return;
+  }
+  activeService = null;
+  state = { users: [], currentUserId: null };
+  unsaved = false;
+  markSaved();
+  showHomeScreen();
+}
+
+// ── Créer un service ──
+function openCreateService() {
+  selectedIcon = '🏢';
+  document.getElementById('hm-service-name').value = '';
+  document.getElementById('hm-service-pin').value = '';
+  // Remplir le picker d'icônes
+  const picker = document.getElementById('icon-picker');
+  picker.innerHTML = '';
+  SERVICE_ICONS.forEach(ic => {
+    const btn = document.createElement('div');
+    btn.className = 'icon-opt' + (ic === selectedIcon ? ' selected' : '');
+    btn.textContent = ic;
+    btn.onclick = () => {
+      selectedIcon = ic;
+      picker.querySelectorAll('.icon-opt').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    };
+    picker.appendChild(btn);
+  });
+  openHomeModal('hm-create');
+}
+
+async function createService() {
+  const name = document.getElementById('hm-service-name').value.trim();
+  const pin  = document.getElementById('hm-service-pin').value.trim();
+  if (!name) { alert('Veuillez saisir un nom de service.'); return; }
+  if (!/^\d{4}$/.test(pin)) { alert('Le code PIN doit contenir exactement 4 chiffres.'); return; }
+  const id = 'svc_' + Date.now();
+  const dataFile = 'conges_' + id + '.json';
+  servicesList.push({ id, name, icon: selectedIcon, pin, dataFile });
+  await saveServicesList();
+  closeHomeModal('hm-create');
+  renderServicesGrid();
+  showToast('✅ Service "' + name + '" créé', 'success');
+}
+
+// ── Supprimer un service ──
+function askDeleteService(id, e) {
+  e.stopPropagation();
+  const svc = servicesList.find(s => s.id === id);
+  if (!svc) return;
+  pendingDeleteId = id;
+  document.getElementById('hm-del-name').textContent = svc.name;
+  document.getElementById('hm-del-pin').value = '';
+  openHomeModal('hm-delete');
+}
+
+async function confirmDeleteService() {
+  const pin = document.getElementById('hm-del-pin').value.trim();
+  const svc = servicesList.find(s => s.id === pendingDeleteId);
+  if (!svc) return;
+  if (pin !== svc.pin) {
+    document.getElementById('hm-del-pin').style.borderColor = '#ef4444';
+    document.getElementById('hm-del-pin').placeholder = 'Code incorrect !';
+    setTimeout(() => {
+      document.getElementById('hm-del-pin').style.borderColor = '';
+      document.getElementById('hm-del-pin').placeholder = '••••';
+    }, 1500);
+    return;
+  }
+  servicesList = servicesList.filter(s => s.id !== pendingDeleteId);
+  await saveServicesList();
+  closeHomeModal('hm-delete');
+  renderServicesGrid();
+  showToast('🗑️ Service supprimé', 'error');
+}
+
+function openHomeModal(id) { document.getElementById(id).classList.add('open'); }
+function closeHomeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ══════════════════════════════════════════
+//  UTILISATEURS
+// ══════════════════════════════════════════
+function currentUser() {
+  return state.users.find(u => u.id === state.currentUserId);
+}
+
+function addUser() {
+  const name = document.getElementById('new-user-name').value.trim();
+  if (!name) { showToast('⚠️ Entrez un prénom/nom', 'error'); return; }
+  const id = 'u_' + Date.now();
+  const colorIdx = state.users.length % COLORS.length;
+  state.users.push({ ...defaultUser(name), id, color: COLORS[colorIdx] });
+  if (!state.currentUserId) state.currentUserId = id;
+  closeModal('modal-add-user');
+  document.getElementById('new-user-name').value = '';
+  markUnsaved();
+  renderUserList();
+  renderAll();
+  showToast(`✅ Agent "${name}" créé`, 'success');
+}
+
+function switchUser(id) {
+  state.currentUserId = id;
+  closeModal('modal-user');
+  renderAll();
+}
+
+function deleteUser(id) {
+  if (!confirm('Supprimer cet agent et toutes ses données ?')) return;
+  state.users = state.users.filter(u => u.id !== id);
+  if (state.currentUserId === id) state.currentUserId = state.users[0]?.id || null;
+  markUnsaved();
+  renderUserList();
+  renderAll();
+  closeModal('modal-user');
+}
+
+function renderUserList() {
+  const container = document.getElementById('user-list');
+  container.innerHTML = '';
+  state.users.forEach(u => {
+    const div = document.createElement('div');
+    div.className = 'user-list-item' + (u.id === state.currentUserId ? ' active-user' : '');
+    div.innerHTML = `
+      <div style="display:flex;align-items:center;gap:7px;flex:1;min-width:0;cursor:pointer;" onclick="switchUser('${u.id}')">
+        <div class="user-avatar" style="background:${u.color}">${u.name.charAt(0).toUpperCase()}</div>
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px">${u.name}</span>
+      </div>
+      <button class="del-user-btn" onclick="deleteUser('${u.id}')" title="Supprimer">✕</button>`;
+    container.appendChild(div);
+  });
+}
+
+function openUserModal() {
+  const list = document.getElementById('modal-user-list');
+  list.innerHTML = '';
+  state.users.forEach(u => {
+    const btn = document.createElement('button');
+    btn.style.cssText = `display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid ${u.id===state.currentUserId?'#bfdbfe':'var(--border)'};background:${u.id===state.currentUserId?'#eff6ff':'transparent'};cursor:pointer;font-size:14px;font-weight:${u.id===state.currentUserId?'600':'400'};`;
+    btn.innerHTML = `<div class="user-avatar" style="background:${u.color}">${u.name.charAt(0).toUpperCase()}</div>${u.name}`;
+    btn.onclick = () => switchUser(u.id);
+    list.appendChild(btn);
+  });
+  openModal('modal-user');
+}
+
+function openAddUserModal() { openModal('modal-add-user'); }
+
+// ══════════════════════════════════════════
+//  CALCULS
+// ══════════════════════════════════════════
+function calcConges(user) {
+  const droits = user.droits;
+  const conges = user.conges || [];
+
+  const caTotal = (droits.ca || 25) + (droits.ca2025 || 0);
+  const rttTotal = droits.rtt || 14;
+  const cetTotal = parseFloat(droits.cet2025) || 0;
+
+  let pris_ca_hiver = 0, pris_ca_ete = 0, pris_rtt = 0, pris_frac = 0, pris_cet = 0, pris_rec = 0;
+  conges.forEach(c => {
+    const j = parseFloat(c.jours) || 0;
+    if (c.type === 'CA_hiver') pris_ca_hiver += j;
+    else if (c.type === 'CA_ete') pris_ca_ete += j;
+    else if (c.type === 'RTT') pris_rtt += j;
+    else if (c.type === 'FRAC') pris_frac += j;
+    else if (c.type === 'CET') pris_cet += j;
+    else if (c.type === 'REC') pris_rec += j;
+  });
+  const pris_ca = pris_ca_hiver + pris_ca_ete;
+
+  // Récupération (en jours depuis heures, 1j = 7h)
+  const recFait = (user.rec?.fait || []).reduce((s, r) => s + (parseFloat(r.heures)||0), 0);
+  const recPris = (user.rec?.pris || []).reduce((s, r) => s + (parseFloat(r.heures)||0), 0);
+  const recInitH = (droits.rec || 0);
+  const recSoldeH = recInitH + recFait - recPris;
+
+  // Fractionnement
+  const fracDus = calcFrac(pris_ca_hiver, caTotal);
+
+  return {
+    ca: { droits: caTotal, pris: pris_ca, reste: caTotal - pris_ca },
+    rtt: { droits: rttTotal, pris: pris_rtt, reste: rttTotal - pris_rtt },
+    frac: { droits: fracDus, pris: pris_frac, reste: fracDus - pris_frac },
+    cet: { droits: cetTotal, pris: pris_cet, reste: cetTotal - pris_cet },
+    rec: { droits: recInitH, fait: recFait, pris: recPris, solde: recSoldeH },
+    total: {
+      droits: caTotal + rttTotal + cetTotal,
+      pris: pris_ca + pris_rtt + pris_cet,
+      reste: (caTotal + rttTotal + cetTotal) - (pris_ca + pris_rtt + pris_cet)
+    }
+  };
+}
+
+function calcFrac(hiver, caTotal) {
+  // Hors période = CA hiver (nov→avr)
+  // Solde CP principal = 24 - CA_ete (simplifié: 24 - (caTotal - hiver))
+  const solde = Math.max(0, 24 - Math.min(caTotal, 24));
+  const hors = hiver;
+  if (hors >= 8) return 2;
+  if (hors >= 5) return 1;
+  return 0;
+}
+
+// ══════════════════════════════════════════
+//  RENDER ALL
+// ══════════════════════════════════════════
+function renderAll() {
+  const u = currentUser();
+  const name = u ? u.name : '—';
+  document.getElementById('current-user-name').textContent = name;
+  document.getElementById('db-username').textContent = name;
+  renderUserList();
+  if (!u) return;
+  renderDashboard(u);
+  renderCongesTable();
+  renderRecTable();
+  renderIhtsTable();
+  renderFrac(u);
+  // Sync droits inputs — ne pas écraser si le champ est en cours d'édition
+  const active = document.activeElement;
+  const _set = (id, val) => { const el = document.getElementById(id); if (el && el !== active) el.value = val; };
+  _set('droits-ca', u.droits.ca);
+  _set('droits-rtt', u.droits.rtt);
+  _set('droits-ca2025', u.droits.ca2025);
+  _set('droits-cet2025', parseFloat(u.droits.cet2025||0).toFixed(1));
+  _set('droits-rec', u.droits.rec);
+  const lbl = document.getElementById('app-year-label'); if(lbl) lbl.textContent = currentYear;
+  if(document.getElementById('page-report').classList.contains('active')) renderReportPage();
+}
+
+function renderDashboard(u) {
+  const c = calcConges(u);
+  const grid = document.getElementById('summary-grid');
+  grid.innerHTML = `
+    <div class="summary-card c-ca">
+      <div class="label">Congés annuels (CA)</div>
+      <div class="value" style="color:var(--accent)">${c.ca.reste}</div>
+      <div class="row"><span class="r-label">Droits</span><span class="r-val">${c.ca.droits}</span></div>
+      <div class="row"><span class="r-label">Pris</span><span class="r-val">${c.ca.pris}</span></div>
+    </div>
+    <div class="summary-card c-rtt">
+      <div class="label">RTT</div>
+      <div class="value" style="color:var(--green)">${c.rtt.reste}</div>
+      <div class="row"><span class="r-label">Droits</span><span class="r-val">${c.rtt.droits}</span></div>
+      <div class="row"><span class="r-label">Pris</span><span class="r-val">${c.rtt.pris}</span></div>
+    </div>
+    <div class="summary-card c-frac">
+      <div class="label">Fractionnement</div>
+      <div class="value" style="color:var(--orange)">${c.frac.reste}</div>
+      <div class="row"><span class="r-label">Droits</span><span class="r-val">${c.frac.droits}</span></div>
+      <div class="row"><span class="r-label">Pris</span><span class="r-val">${c.frac.pris}</span></div>
+    </div>
+    <div class="summary-card c-cet">
+      <div class="label">CET</div>
+      <div class="value" style="color:var(--purple)">${parseFloat(c.cet.reste).toFixed(1)}</div>
+      <div class="row"><span class="r-label">Droits</span><span class="r-val">${parseFloat(c.cet.droits).toFixed(1)}</span></div>
+      <div class="row"><span class="r-label">Pris</span><span class="r-val">${parseFloat(c.cet.pris).toFixed(1)}</span></div>
+    </div>
+    <div class="summary-card c-rec">
+      <div class="label">REC (heures)</div>
+      <div class="value" style="color:var(--teal)">${c.rec.solde}h</div>
+      <div class="row"><span class="r-label">Fait</span><span class="r-val">${c.rec.fait}h</span></div>
+      <div class="row"><span class="r-label">Pris</span><span class="r-val">${c.rec.pris}h</span></div>
+    </div>
+    <div class="summary-card c-total">
+      <div class="label">Total (j)</div>
+      <div class="value">${c.total.reste}</div>
+      <div class="row"><span class="r-label">Droits</span><span class="r-val">${c.total.droits}</span></div>
+      <div class="row"><span class="r-label">Pris</span><span class="r-val">${c.total.pris}</span></div>
+    </div>`;
+
+  const tbody = document.getElementById('recap-tbody');
+  const types = [
+    {label:'CA total', key:'ca', badge:'ca'},
+    {label:'RTT', key:'rtt', badge:'rtt'},
+    {label:'Fractionnement', key:'frac', badge:'frac'},
+    {label:'CET', key:'cet', badge:'cet'},
+  ];
+  tbody.innerHTML = types.map(t => `<tr>
+    <td><span class="badge badge-${t.badge}">${t.label}</span></td>
+    <td>${c[t.key].droits}</td>
+    <td>${c[t.key].pris}</td>
+    <td><strong>${c[t.key].reste}</strong></td>
+  </tr>`).join('') + `<tr style="font-weight:700;background:#f8fafc">
+    <td>TOTAL</td><td>${c.total.droits}</td><td>${c.total.pris}</td><td>${c.total.reste}</td>
+  </tr>`;
+}
+
+// ── CONGÉS ──
+const TYPE_LABELS = {
+  CA_hiver: 'CA Hiver', CA_ete: 'CA Été', RTT: 'RTT',
+  FRAC: 'Fractionnement', CET: 'CET', REC: 'Récupération'
+};
+const TYPE_BADGE = {
+  CA_hiver:'ca', CA_ete:'ca', RTT:'rtt', FRAC:'frac', CET:'cet', REC:'rec'
+};
+
+function addConge() {
+  const u = currentUser(); if (!u) { showToast('⚠️ Sélectionnez un agent', 'error'); return; }
+  const type = document.getElementById('c-type').value;
+  const jours = parseFloat(document.getElementById('c-jours').value);
+  const debut = document.getElementById('c-debut').value;
+  const fin = document.getElementById('c-fin').value;
+  if (!jours || jours <= 0) { showToast('⚠️ Jours invalide', 'error'); return; }
+  u.conges.push({ id: 'c_'+Date.now(), type, jours, debut, fin, datePose: new Date().toISOString().split('T')[0] });
+  markUnsaved(); renderAll();
+  showToast('✅ Congé ajouté', 'success');
+}
+
+function deleteConge(id) {
+  const u = currentUser(); if (!u) return;
+  u.conges = u.conges.filter(c => c.id !== id);
+  markUnsaved(); renderAll();
+}
+
+function clearCongesForm() {
+  document.getElementById('c-jours').value = 1;
+  document.getElementById('c-debut').value = '';
+  document.getElementById('c-fin').value = '';
+}
+
+function updateCongesHelp() {
+  const type = document.getElementById('c-type').value;
+  const help = document.getElementById('conges-help');
+  const msgs = {
+    CA_hiver: 'CA pris hors période estivale (1er novembre → 30 avril). Peut générer des jours de fractionnement.',
+    CA_ete: 'CA pris en période estivale (1er mai → 31 octobre).',
+    FRAC: 'Jours de fractionnement calculés automatiquement dans l\'onglet Fractionnement.',
+    CET: 'Utilisation des jours du Compte Épargne Temps.',
+    REC: 'Récupération prise en journée(s).',
+    RTT: 'Réduction du Temps de Travail.'
+  };
+  if (msgs[type]) { help.textContent = msgs[type]; help.style.display = 'flex'; }
+  else help.style.display = 'none';
+}
+
+function renderCongesTable() {
+  const u = currentUser();
+  const tbody = document.getElementById('conges-tbody');
+  if (!u || !u.conges.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty"><div class="e-icon">🏖️</div><p>Aucun congé enregistré</p></div></td></tr>'; return; }
+  const filter = document.getElementById('filter-type').value;
+  const list = filter ? u.conges.filter(c => c.type === filter) : u.conges;
+  tbody.innerHTML = list.map(c => `<tr>
+    <td><span class="badge badge-${TYPE_BADGE[c.type]}">${TYPE_LABELS[c.type]}</span></td>
+    <td><strong>${c.jours}</strong></td>
+    <td>${c.debut||'—'} ${c.fin&&c.fin!==c.debut?'→ '+c.fin:''}</td>
+    <td style="color:var(--text2);font-size:12px">${c.debut||''}</td>
+    <td style="color:var(--text3);font-size:12px">${c.datePose||''}</td>
+    <td><button class="btn-icon btn-danger btn-sm" onclick="deleteConge('${c.id}')">🗑️</button></td>
+  </tr>`).join('');
+}
+
+// ── REC ──
+function addRec(kind) {
+  const u = currentUser(); if (!u) { showToast('⚠️ Sélectionnez un agent', 'error'); return; }
+  const prefix = 'rec-' + (kind === 'fait' ? 'f' : 'p');
+  const date = document.getElementById(prefix + '-date').value;
+  const heures = parseFloat(document.getElementById(prefix + '-heures').value);
+  const motif = document.getElementById(prefix + '-motif').value;
+  if (!heures || heures <= 0) { showToast('⚠️ Heures invalide', 'error'); return; }
+  if (!u.rec) u.rec = { fait: [], pris: [] };
+  u.rec[kind].push({ id: 'r_'+Date.now(), date, heures, motif });
+  markUnsaved(); renderAll();
+  showToast('✅ Ajouté', 'success');
+}
+
+function deleteRec(id, kind) {
+  const u = currentUser(); if (!u) return;
+  u.rec[kind] = u.rec[kind].filter(r => r.id !== id);
+  markUnsaved(); renderAll();
+}
+
+function renderRecTable() {
+  const u = currentUser();
+  ['fait','pris'].forEach(kind => {
+    const tbody = document.getElementById('rec-'+kind+'-tbody');
+    if (!u || !u.rec?.[kind]?.length) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:16px">Aucune entrée</td></tr>'; return; }
+    tbody.innerHTML = u.rec[kind].map(r => `<tr>
+      <td>${r.date||'—'}</td>
+      <td><strong>${r.heures}h</strong></td>
+      <td style="color:var(--text2)">${r.motif||'—'}</td>
+      <td><button class="btn-icon btn-sm" onclick="deleteRec('${r.id}','${kind}')">🗑️</button></td>
+    </tr>`).join('');
+  });
+  const u2 = currentUser();
+  if (u2) {
+    const fait = (u2.rec?.fait||[]).reduce((s,r)=>s+(parseFloat(r.heures)||0),0);
+    const pris = (u2.rec?.pris||[]).reduce((s,r)=>s+(parseFloat(r.heures)||0),0);
+    const init = u2.droits?.rec || 0;
+    document.getElementById('rec-total-fait').textContent = fait + 'h';
+    document.getElementById('rec-total-pris').textContent = pris + 'h';
+    document.getElementById('rec-solde').textContent = (init + fait - pris) + 'h';
+  }
+}
+
+// ── IHTS ──
+function addIhts() {
+  const u = currentUser(); if (!u) { showToast('⚠️ Sélectionnez un agent', 'error'); return; }
+  const date = document.getElementById('ihts-date').value;
+  const heures = parseFloat(document.getElementById('ihts-heures').value);
+  const motif = document.getElementById('ihts-motif').value;
+  if (!heures || heures <= 0) { showToast('⚠️ Heures invalide', 'error'); return; }
+  if (!u.ihts) u.ihts = [];
+  u.ihts.push({ id: 'i_'+Date.now(), date, heures, motif });
+  markUnsaved(); renderAll();
+  showToast('✅ IHTS ajouté', 'success');
+}
+
+function deleteIhts(id) {
+  const u = currentUser(); if (!u) return;
+  u.ihts = u.ihts.filter(i => i.id !== id);
+  markUnsaved(); renderAll();
+}
+
+function renderIhtsTable() {
+  const u = currentUser();
+  const tbody = document.getElementById('ihts-tbody');
+  if (!u || !u.ihts?.length) { tbody.innerHTML = '<tr><td colspan="4"><div class="empty"><div class="e-icon">💶</div><p>Aucune heure IHTS</p></div></td></tr>'; return; }
+  const total = u.ihts.reduce((s,i)=>s+(parseFloat(i.heures)||0),0);
+  document.getElementById('ihts-total').textContent = total + 'h';
+  tbody.innerHTML = u.ihts.map(i => `<tr>
+    <td>${i.date||'—'}</td>
+    <td><strong>${i.heures}h</strong></td>
+    <td style="color:var(--text2)">${i.motif||'—'}</td>
+    <td><button class="btn-icon btn-sm" onclick="deleteIhts('${i.id}')">🗑️</button></td>
+  </tr>`).join('');
+  if (!u.ihts?.length) document.getElementById('ihts-total').textContent = '0h';
+}
+
+// ── FRACTIONNEMENT ──
+function renderFrac(u) {
+  const c = calcConges(u);
+  const f = c.frac;
+  const hiverPris = u.conges.filter(c=>c.type==='CA_hiver').reduce((s,c)=>s+(parseFloat(c.jours)||0),0);
+  const etePris = u.conges.filter(c=>c.type==='CA_ete').reduce((s,c)=>s+(parseFloat(c.jours)||0),0);
+  const html = `
+    <div class="form-row cols-3" style="margin-bottom:0">
+      <div class="summary-card" style="border-top:3px solid var(--orange)">
+        <div class="label">CA pris hors période</div>
+        <div class="value" style="color:var(--orange)">${hiverPris}j</div>
+        <div class="sub">nov → avr</div>
+      </div>
+      <div class="summary-card" style="border-top:3px solid var(--green)">
+        <div class="label">CA pris en été</div>
+        <div class="value" style="color:var(--green)">${etePris}j</div>
+        <div class="sub">mai → oct</div>
+      </div>
+      <div class="summary-card" style="border-top:3px solid var(--purple)">
+        <div class="label">Jours FRAC dus</div>
+        <div class="value" style="color:var(--purple)">${f.droits}j</div>
+        <div class="sub">${f.droits===2?'≥ 8j hors période':f.droits===1?'≥ 5j hors période':'< 5j hors période'}</div>
+      </div>
+    </div>
+    <hr class="divider">
+    <div style="font-size:13px;color:var(--text2)">
+      <strong>Règle :</strong> 2 jours si ≥ 8 jours pris hors période | 1 jour si 5–7 jours | 0 si &lt; 5 jours<br>
+      <em>Conforme à la législation au 1er janvier 2023</em>
+    </div>`;
+  document.getElementById('frac-result').innerHTML = html;
+}
+
+
+// ══════════════════════════════════════════
+//  CLÔTURE ANNUELLE & REPORT CA → CET
+// ══════════════════════════════════════════
+function fmt(n) { return parseFloat(n||0).toFixed(1); }
+
+function renderReportPage() {
+  const u = currentUser();
+  const container = document.getElementById('report-preview');
+  const histContainer = document.getElementById('report-history');
+  if (!u) { container.innerHTML = '<div class="empty"><div class="e-icon">👤</div><p>Sélectionnez un agent</p></div>'; return; }
+
+  const c = calcConges(u);
+  const caReste = c.ca.reste;
+  const cetActuel = parseFloat(c.cet.droits).toFixed(1);
+  const cetApres = (parseFloat(c.cet.droits) + caReste).toFixed(1);
+  const annee = currentYear;
+
+  container.innerHTML = `
+    <div class="report-box">
+      <h3>📋 Simulation du report au 31/12/${annee} — ${u.name}</h3>
+      <div class="report-row">
+        <span>CA restants au 31/12/${annee}</span>
+        <span class="report-val">${caReste} jour(s)</span>
+      </div>
+      <div class="report-row">
+        <span>CET actuel</span>
+        <span class="report-val">${cetActuel} jour(s)</span>
+      </div>
+      <div class="report-row">
+        <span>CET après report (CET + CA restants)</span>
+        <span class="report-val" style="color:#16a34a;font-size:20px">${cetApres} jour(s)</span>
+      </div>
+      <div class="report-row">
+        <span>CA remis à zéro pour ${annee+1}</span>
+        <span class="report-val">25 jour(s) (nouveaux droits)</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px;">
+      <button class="btn btn-primary" onclick="openReportConfirm()">🔄 Effectuer la clôture ${annee} → ${annee+1}</button>
+    </div>`;
+
+  // Historique des archives
+  const archives = (u.archives || []).slice().reverse();
+  if (archives.length === 0) {
+    histContainer.innerHTML = '<div class="archived-banner">📂 Aucune archive — les années précédentes apparaîtront ici après chaque clôture.</div>';
+    return;
+  }
+
+  let html = `<div class="card"><div class="card-header"><div class="card-title">📂 Archives des années précédentes</div></div><div class="card-body">`;
+  html += `<div class="year-tabs" id="archive-tabs">`;
+  archives.forEach((a, i) => {
+    html += `<button class="year-tab archived${i===0?' active':''}" onclick="showArchive(${a.year})">${a.year}</button>`;
+  });
+  html += `</div><div id="archive-content"></div></div></div>`;
+  histContainer.innerHTML = html;
+  if (archives.length > 0) showArchive(archives[0].year);
+}
+
+function showArchive(year) {
+  const u = currentUser(); if (!u) return;
+  const arc = (u.archives||[]).find(a => a.year === year);
+  if (!arc) return;
+  document.querySelectorAll('.year-tab').forEach(b => b.classList.toggle('active', b.textContent == year));
+  const s = arc.snapshot;
+  const el = document.getElementById('archive-content');
+  el.innerHTML = `
+    <div class="archived-banner">🗄️ Archive ${year} — lecture seule. CA reportés en CET : <strong>${fmt(arc.reportCA)} j</strong> · CET résultant : <strong>${fmt(arc.reportCET)} j</strong></div>
+    <table><thead><tr><th>Type</th><th>Droits</th><th>Pris</th><th>Reste</th></tr></thead><tbody>
+      <tr><td><span class="badge badge-ca">CA</span></td><td>${s.ca.droits}</td><td>${s.ca.pris}</td><td>${s.ca.reste}</td></tr>
+      <tr><td><span class="badge badge-rtt">RTT</span></td><td>${s.rtt.droits}</td><td>${s.rtt.pris}</td><td>${s.rtt.reste}</td></tr>
+      <tr><td><span class="badge badge-frac">FRAC</span></td><td>${s.frac.droits}</td><td>${s.frac.pris}</td><td>${s.frac.reste}</td></tr>
+      <tr><td><span class="badge badge-cet">CET</span></td><td>${fmt(s.cet.droits)}</td><td>${fmt(s.cet.pris)}</td><td>${fmt(s.cet.reste)}</td></tr>
+    </tbody></table>
+    <details style="margin-top:12px;font-size:13px;">
+      <summary style="cursor:pointer;color:var(--accent);font-weight:600">Voir tous les congés ${year}</summary>
+      <div style="margin-top:10px;overflow-x:auto;">
+      <table><thead><tr><th>Type</th><th>Jours</th><th>Début</th><th>Fin</th><th>Date pose</th></tr></thead><tbody>
+        ${(arc.conges||[]).map(c=>`<tr><td><span class="badge badge-${c.type==='CA_hiver'||c.type==='CA_ete'?'ca':c.type.toLowerCase()}">${c.type}</span></td><td>${c.jours}</td><td>${c.debut||'—'}</td><td>${c.fin||'—'}</td><td>${c.datePose||'—'}</td></tr>`).join('')}
+      </tbody></table></div>
+    </details>`;
+}
+
+function openReportConfirm() {
+  const u = currentUser(); if (!u) return;
+  const c = calcConges(u);
+  document.getElementById('modal-report-year').textContent = currentYear;
+  document.getElementById('modal-report-body').innerHTML = `
+    <p>Cette action va :</p>
+    <ul style="margin:10px 0 10px 18px;line-height:2">
+      <li>Archiver toutes les données <strong>${currentYear}</strong> de ${u.name}</li>
+      <li>Reporter <strong>${c.ca.reste} CA restant(s)</strong> en CET</li>
+      <li>Nouveau CET : <strong>${(parseFloat(c.cet.droits) + c.ca.reste).toFixed(1)} jour(s)</strong></li>
+      <li>Remettre CA à 25j et RTT à 14j pour <strong>${currentYear+1}</strong></li>
+      <li>Vider la liste des congés pour repartir à zéro</li>
+    </ul>
+    <p style="color:var(--red);font-size:12px">⚠️ Cette opération est irréversible. L'archive restera consultable.</p>`;
+  openModal('modal-report-confirm');
+}
+
+function confirmReport() {
+  const u = currentUser(); if (!u) return;
+  const c = calcConges(u);
+  const caReste = c.ca.reste;
+  const cetAvant = parseFloat(c.cet.droits) || 0;
+  const cetApres = parseFloat((cetAvant + caReste).toFixed(1));
+
+  // Créer l'archive
+  if (!u.archives) u.archives = [];
+  u.archives.push({
+    year: currentYear,
+    snapshot: JSON.parse(JSON.stringify(c)),
+    conges: JSON.parse(JSON.stringify(u.conges || [])),
+    reportCA: caReste,
+    reportCET: cetApres
+  });
+
+  // Nouvelle année
+  currentYear = currentYear + 1;
+  u.droits.ca = 25;
+  u.droits.rtt = 14;
+  u.droits.ca2025 = 0;         // plus de CA reportés N-1
+  u.droits.cet2025 = cetApres; // CET mis à jour avec décimales
+  u.droits.rec = (u.droits.rec || 0) + (c.rec?.solde || 0);
+  u.conges = [];
+  u.rec = { fait: [], pris: [] };
+  u.ihts = [];
+
+  closeModal('modal-report-confirm');
+  markUnsaved();
+  saveNow();
+  renderAll();
+  showPage('report');
+  showToast(`✅ Clôture ${currentYear-1} effectuée — Bienvenue en ${currentYear} !`, 'success');
+}
+
+// ══════════════════════════════════════════
+//  EXPORT EXCEL (reproduction du tableau d'origine)
+// ══════════════════════════════════════════
+function exportExcel() {
+  const u = currentUser();
+  if (!u) { showToast('⚠️ Sélectionnez un agent', 'error'); return; }
+  const c = calcConges(u);
+  const WB = XLSX.utils.book_new();
+
+  // ── Feuille 1 : Congés
+  const hiverPris = u.conges.filter(x=>x.type==='CA_hiver').reduce((s,x)=>s+(parseFloat(x.jours)||0),0);
+  const etePris   = u.conges.filter(x=>x.type==='CA_ete').reduce((s,x)=>s+(parseFloat(x.jours)||0),0);
+  const rttPris   = u.conges.filter(x=>x.type==='RTT').reduce((s,x)=>s+(parseFloat(x.jours)||0),0);
+  const fracPris  = u.conges.filter(x=>x.type==='FRAC').reduce((s,x)=>s+(parseFloat(x.jours)||0),0);
+  const cetPris   = u.conges.filter(x=>x.type==='CET').reduce((s,x)=>s+(parseFloat(x.jours)||0),0);
+  const recFait   = (u.rec?.fait||[]).reduce((s,r)=>s+(parseFloat(r.heures)||0),0);
+  const recPris   = (u.rec?.pris||[]).reduce((s,r)=>s+(parseFloat(r.heures)||0),0);
+
+  const sheet1Data = [
+    ['', 2026, 'CA', 'RTT', 'FRAC', 'TOTAL', 'CET', 'REC (heure)'],
+    ['', 2025, u.droits.ca2025, 0, 'FRAC', '', u.droits.cet2025, 'REC (heure)', '', `CET : ${u.droits.ca2025} CA 2025 + ${u.droits.cet2025} CET 2025`],
+    ['', 'Droits', c.ca.droits, c.rtt.droits, c.frac.droits, c.total.droits, c.cet.droits, u.droits.rec],
+    ['', 'Pris', c.ca.pris, c.rtt.pris, c.frac.pris, c.total.pris, c.cet.pris, recPris],
+    ['', 'Reste', c.ca.reste, c.rtt.reste, c.frac.reste, c.total.reste, c.cet.reste, u.droits.rec + recFait - recPris],
+    [],
+    ['', 2026, 'Jours', 'Périodes', 'Détail dates de congés pris', '', '', 'Date pose'],
+    ['', 'CA', '', 'Fractionnable entre le 01/11 et le 30/04'],
+    ['', '', '', '01 Mai au 31 Octobre'],
+    ...u.conges.filter(x=>x.type==='CA_hiver'||x.type==='CA_ete').map(x=>[
+      '', TYPE_LABELS[x.type], x.jours, x.type==='CA_hiver'?'Hiver (nov→avr)':'Été (mai→oct)', `${x.debut||''} → ${x.fin||''}`, '', '', x.datePose||''
+    ]),
+    ['', 'RTT'],
+    ...u.conges.filter(x=>x.type==='RTT').map(x=>['', 'RTT', x.jours, '', `${x.debut||''} → ${x.fin||''}`, '', '', x.datePose||'']),
+    ['', 'FRAC'],
+    ...u.conges.filter(x=>x.type==='FRAC').map(x=>['', 'FRAC', x.jours, '', `${x.debut||''} → ${x.fin||''}`, '', '', x.datePose||'']),
+    ['', 'CET'],
+    ...u.conges.filter(x=>x.type==='CET').map(x=>['', 'CET', x.jours, '', `${x.debut||''} → ${x.fin||''}`, '', '', x.datePose||'']),
+    ['', 'REC'],
+    ...u.conges.filter(x=>x.type==='REC').map(x=>['', 'REC', x.jours, '', `${x.debut||''} → ${x.fin||''}`, '', '', x.datePose||'']),
+  ];
+  const ws1 = XLSX.utils.aoa_to_sheet(sheet1Data);
+  XLSX.utils.book_append_sheet(WB, ws1, `Feuille de congés ${u.name}`);
+
+  // ── Feuille 2 : Fractionnement
+  const hiverJ = u.conges.filter(x=>x.type==='CA_hiver').reduce((s,x)=>s+(parseFloat(x.jours)||0),0);
+  const fracDus = calcFrac(hiverJ, c.ca.droits);
+  const sheet2Data = [
+    ['', '', '', '', 'Calcul des droits à jours de fractionnement'],
+    [],
+    ['', '', 'Nb de jours OUVRABLES de congés payés posés hors période', '', '', hiverJ, '', '', '', '', '', 'CP principal complet ?', c.ca.droits > 24 ? 1 : 2, '', '', '(1) hors congés Enfants à charge'],
+    ['', '', 'Nb de jours imposés entre le 1er mai et le 31 Octobre ("période d\'été")', '', '', etePris, '', '', '', '', '', 'Nb jours congés principal réel', Math.min(c.ca.droits, 24)],
+    ['', '', 'Solde congé principal ("4 premieres semaines de CP")', '', '', Math.max(0, 24 - Math.min(c.ca.droits, 24) - etePris)],
+    [],
+    ['', '', 'Nombre de jours de fractionnement dûs', '', '', fracDus],
+    [],
+    ['Conforme à la législation en vigueur au 1er janvier 2023'],
+  ];
+  const ws2 = XLSX.utils.aoa_to_sheet(sheet2Data);
+  XLSX.utils.book_append_sheet(WB, ws2, 'Jours de Fractionnement');
+
+  // ── Feuille 3 : REC
+  const recRows = [
+    ['', '', '', 'HEURE DE RECUPERATION FAITES', '', '', '', '', '', '', '', '', 'HEURE DE RECUPERATION PRISES'],
+    ['', '', '', '', '', '', '', '', '', `Solde REC au 31/12/2025`],
+    ['', '', '', '', '', '', '', '', '', 'Total dû', 'Total doit'],
+    ['', '', '', '', '', '', '', '', '', recFait, recPris],
+    ['', '', '', '', '', '', '', '', '', 'Soit'],
+    ['', '', '', '', '', '', '', '', '', u.droits.rec + recFait - recPris],
+    [],
+    ...(u.rec?.fait||[]).map(r=>['', r.date||'', r.motif||'', r.heures]),
+    ['', ''],
+    ['', '', '', '', '', '', '', '', '', '', 'Total'],
+    ['', '', '', '', '', '', '', '', '', '', u.droits.rec + recFait - recPris],
+  ];
+  const ws3 = XLSX.utils.aoa_to_sheet(recRows);
+  XLSX.utils.book_append_sheet(WB, ws3, `Jours de REC ${u.name}`);
+
+  // ── Feuille 4 : IHTS
+  const ihtsTotal = (u.ihts||[]).reduce((s,i)=>s+(parseFloat(i.heures)||0),0);
+  const ihtsRows = [
+    ['', 'Heures payées'],
+    ['', 'Total', '', '', '', '', ihtsTotal],
+    [],
+    ...(u.ihts||[]).map(i=>['', i.date||'', i.motif||'', '', '', '', i.heures]),
+  ];
+  const ws4 = XLSX.utils.aoa_to_sheet(ihtsRows);
+  XLSX.utils.book_append_sheet(WB, ws4, `IHTS ${u.name}`);
+
+  XLSX.writeFile(WB, `Conges_${u.name.replace(/\s/g,'_')}_2026.xlsx`);
+  showToast('📥 Excel exporté !', 'success');
+}
+
+// ══════════════════════════════════════════
+//  NAV / MODAL / TOAST
+// ══════════════════════════════════════════
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  if (name === 'report') renderReportPage();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type ? ' ' + type : '');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ══════════════════════════════════════════
+//  SYNC DROITS depuis inputs
+// ══════════════════════════════════════════
+['droits-ca','droits-rtt','droits-ca2025','droits-cet2025','droits-rec'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => {
+    const u = currentUser(); if (!u) return;
+    const _v = (id, fn) => { const v = fn(document.getElementById(id).value); return isNaN(v) ? 0 : v; };
+    u.droits.ca = _v('droits-ca', parseFloat);
+    u.droits.rtt = _v('droits-rtt', parseFloat);
+    u.droits.ca2025 = _v('droits-ca2025', parseFloat);
+    u.droits.cet2025 = _v('droits-cet2025', parseFloat);
+    u.droits.rec = _v('droits-rec', parseFloat);
+    markUnsaved(); renderAll();
+  });
+});
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+function updateAll() { renderAll(); }
+async function init() {
+  await loadServicesList();
+  showHomeScreen();
+}
+
+// Sauvegarde auto toutes les 30s si des données non sauvegardées existent
+setInterval(() => { if (unsaved && activeService) saveNow(); }, 30000);
+
+init();
+</script>
+</body>
+</html>

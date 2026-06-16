@@ -1,0 +1,6 @@
+[
+  { "id": "police", "name": "Police Municipale", "icon": "👮", "pin": "7073", "dataFile": "conges_data.json" },
+  { "id": "mediatheque", "name": "Médiathèque", "icon": "📚", "pin": "0000", "dataFile": "conges_mediatheque.json" },
+  { "id": "techniques", "name": "Services Techniques", "icon": "🔧", "pin": "0000", "dataFile": "conges_techniques.json" },
+  { "id": "mairie", "name": "Mairie", "icon": "🏛️", "pin": "0000", "dataFile": "conges_mairie.json" }
+]
